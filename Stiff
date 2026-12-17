@@ -1,0 +1,435 @@
+Code-Cheat-Sheet Praktikum 4: zum Kopieren und Anpassen
+Von Prof. Oesings Lösungen übernommene Namen: Ball, Trikot, Artikel, Werkzeug, SportartikelListe. Ersetze sie durch deine Klassen. Markierungen: <<...>> = ersetzen, // ANPASSEN = Stelle prüfen.
+0. Imports
+// Java 8
+import java.util.function.Supplier;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+// Collections
+import java.util.ArrayList;
+import java.util.List;
+// Dateien
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+// JUnit 5 (Jupiter), in der Testklasse
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+1. Lambdas (Übung 5.1.1)
+// VORHER: anonyme Klasse
+<<button>>.setOnAction(new EventHandler<ActionEvent>() {
+    @Override
+    public void handle(ActionEvent e) {
+        <<methode>>();
+    }
+});
+
+// NACHHER: Lambda (eine Anweisung)
+<<button>>.setOnAction(e -> <<methode>>());
+
+// Lambda mit Argument
+<<button>>.setOnAction(e -> zeigeInformationsfensterAn("Noch nicht implementiert!"));
+
+// Lambda mit mehreren Anweisungen: { } und Semikolons
+<<button>>.setOnAction(e -> {
+    <<methode1>>();
+    <<methode2>>();
+});
+
+// Fenster schließen: WindowEvent statt ActionEvent, Abmelden beim Observable
+stage.setOnCloseRequest(
+    e -> SportartikelView.this.baelleModel.removeObserver(SportartikelView.this));
+// im Lambda reicht auch: this.baelleModel.removeObserver(this)
+
+// ChangeListener: 3 Parameter
+<<listView>>.getSelectionModel().selectedItemProperty()
+    .addListener((obs, alt, neu) -> <<methode>>(neu));
+Regeln: @Override, public void handle(...) und new ... entfallen. Der Parametertyp wird abgeleitet. Lokale Variablen im Lambda müssen (effectively) final sein, Felder nicht.
+2. Supplier, BooleanSupplier, Function, Methodenreferenz (Übung 5.1.2)
+// Supplier<T>: kein Parameter, liefert T. Aufruf: get()
+Supplier<String> <<s>> = () -> <<objekt>>.<<getName>>();
+String wert = <<s>>.get();
+
+// BooleanSupplier: kein Parameter, liefert boolean. Aufruf: getAsBoolean()
+BooleanSupplier <<b>> = <<objekt>> :: <<isXyz>>;     // Methodenreferenz, OHNE Klammern
+BooleanSupplier <<b2>> = () -> <<objekt>>.<<isXyz>>(); // gleichbedeutend als Lambda
+boolean ok = <<b>>.getAsBoolean();
+
+// Function<T,R>: ein Parameter T, liefert R. Aufruf: apply(x)
+Function<String, Integer> laenge = str -> str.length();
+Function<String, Integer> laenge2 = String :: length;
+int n = laenge.apply("Hallo");
+
+// Komplettes Beispiel Übung 5.1.2 (in main)
+Werkzeug werkzeug = new Werkzeug("Schleifgeraet", "Rauhe Oberfläche", true); // ANPASSEN
+Supplier<String> supplierString = () -> werkzeug.getWerkzeugname();          // Lambda
+BooleanSupplier booleanSupplier = werkzeug :: isElektrowerkzeug;             // Methodenreferenz
+System.out.println("Ist das Werkzeug " + supplierString.get()
+        + " ein Elektrowerkzeug? " + booleanSupplier.getAsBoolean());
+// Ausgabe: Ist das Werkzeug Schleifgeraet ein Elektrowerkzeug? true
+
+// Methode, die einen BooleanSupplier annimmt
+private static void erstelleAusgabe(BooleanSupplier bs) {
+    if (bs.getAsBoolean()) System.out.println("Bedingung erfüllt");
+    else System.out.println("Bedingung nicht erfüllt");
+}
+erstelleAusgabe(() -> p.getGeburtsjahr() < 2000);
+
+// Eigenes funktionales Interface (genau EINE abstrakte Methode)
+public interface Hintereinanderhaengen {
+    String haengeHintereinander(String s1, String s2);
+}
+Hintereinanderhaengen h = (s1, s2) -> s1 + " " + s2;
+h.haengeHintereinander("Elke", "Muster");
+Merke: Supplier = get(), BooleanSupplier = getAsBoolean(), Function = apply(). Hinter :: stehen keine Klammern.
+3. Generics (Übung 5.2.2 und Vorlesung)
+// Generische Klasse
+public class <<Wert>><E> {
+    private E wert;
+    public void setzeWert(E wert) { this.wert = wert; }
+    public E gibWert() { return this.wert; }
+}
+<<Wert>><String> w1 = new <<Wert>><>();       // Diamond: Typ wird abgeleitet
+
+// Generisches Interface
+public interface <<WertInterface>><E> { void setzeWert(E wert); }
+public class <<Wert>><E> implements <<WertInterface>><E> { ... }
+
+// Generische Methode: <T> steht VOR dem Rückgabetyp
+private <T> int findeIndex(List<T> liste, T element) {
+    for (int i = 0; i < liste.size(); i++)
+        if (liste.get(i).equals(element)) return i;
+    return -1;
+}
+
+// Typeinschränkung: nur Sportartikel und Unterklassen (auch bei Interfaces heißt es extends)
+public class SportartikelListe<T extends Sportartikel> {
+    private ArrayList<T> liste = new ArrayList<>();      // vermutlich so in der Vorgabe
+    public void addSportartikel(T s) { liste.add(s); }
+    public T getSportartikel(int i) { return liste.get(i); }
+    public int getAnzahlSportartikel() { return liste.size(); }
+    public void removeAllSportartikel() { liste.clear(); }
+}
+SportartikelListe<Ball> ok  = new SportartikelListe<>();     // Ball erbt von Sportartikel
+SportartikelListe<String> x = new SportartikelListe<>();     // COMPILERFEHLER
+
+// Mehrere Schranken: Klasse zuerst, dann Interfaces mit &
+public class X<E extends Person & Berechne2000> { }
+
+// Wildcards
+List<?> a;                      // beliebiger Typ
+List<? extends Number> b;       // Number oder Unterklasse: nur lesen (Producer)
+List<? super Person> c;        // Person oder Oberklasse: schreiben (Consumer)
+// Invarianz: ArrayList<Number> n = new ArrayList<Integer>();  // COMPILERFEHLER
+
+// for-each geht nur bei Arrays und Iterable
+for (Artikel a : artikelListe) { }              // ArrayList: ok
+// SportartikelListe ist KEIN Iterable -> Index-Schleife:
+for (int i = 0; i < liste.getAnzahlSportartikel(); i++) {
+    Ball b = liste.getSportartikel(i);
+}
+4. Array in ArrayList umbauen (Übung 5.2.1 und 5.2.2)
+Array
+ArrayList
+Artikel[] a = new Artikel[100];
+ArrayList<Artikel> a = new ArrayList<>();
+a[i] = x; anzahl++;
+a.add(x);
+a[i]
+a.get(i)
+anzahl oder a.length
+a.size()
+for (int i...) a[i]
+for (Artikel x : a)
+Liste leeren
+a.clear()
+Element löschen
+a.remove(i) oder a.remove(objekt)
+// Beim Löschen NICHT im for-each, sondern:
+a.removeIf(x -> x.getArtikelnummer() == <<nr>>);
+// oder Iterator
+Iterator<Artikel> it = a.iterator();
+while (it.hasNext()) { if (<<bedingung>>) it.remove(); }
+Checkliste beim Umbau:
+1.  Attribut auf ArrayList<Artikel> artikel = new ArrayList<>();
+2.  Attribut anzahlArtikel samt get und set LÖSCHEN
+3.  Alle anzahlArtikel durch artikel.size() ersetzen
+4.  Rückgabetypen und Parameter in ALLEN Klassen anpassen (hier Model, ReaderProduct, ConcreteCsvReaderProduct, WriterProduct, beide ConcreteWriterProducts)
+5.  Aufrufer (Control, View) anpassen, bis alles kompiliert
+5. Fabrikmethode: geänderte Signaturen (Übung 5.2.1)
+// Model
+private ArrayList<Artikel> artikel = new ArrayList<>();
+
+public void leseArtikelAusCsvDatei() throws IOException {
+    ReaderCreator readerCreator = new ConcreteCsvReaderCreator();
+    ReaderProduct reader = readerCreator.factoryMethod();
+    this.artikel = reader.leseArtikel();            // keine Anzahl mehr
+}
+
+public void schreibeArtikelInKonsole() throws IOException {
+    WriterCreator writerCreator = new ConcreteKonsoleWriterCreator();
+    WriterProduct writer = writerCreator.factoryMethod();
+    writer.schreibeArtikel(this.artikel);           // ohne Anzahl
+}
+
+// ReaderProduct (abstrakt)
+public abstract ArrayList<Artikel> leseArtikel() throws IOException;
+
+// WriterProduct (abstrakt)
+public abstract void schreibeArtikel(ArrayList<Artikel> artikel) throws IOException;
+6. Dateien lesen und schreiben
+// CSV lesen bis Dateiende (kein Anzahl-Zähler nötig). Datei: Nummer;Name;Preis
+public ArrayList<Artikel> leseArtikel() throws IOException {
+    ArrayList<Artikel> artikel = new ArrayList<>();
+    BufferedReader ein = new BufferedReader(new FileReader("Artikel.csv"));   // ANPASSEN
+    String zeileStr = ein.readLine();
+    while (zeileStr != null) {
+        String[] zeile = zeileStr.split(";");
+        artikel.add(new Artikel(Integer.parseInt(zeile[0]), zeile[1],
+                                Double.parseDouble(zeile[2])));               // ANPASSEN
+        zeileStr = ein.readLine();
+    }
+    ein.close();
+    return artikel;
+}
+
+// CSV mit Anzahl in der ersten Zeile (Ballsportverein) -> for-Schleife bleibt
+public void leseBaelleAusDatei() throws Exception {
+    BufferedReader ein = new BufferedReader(new FileReader("Baelle.csv"));
+    int anzahlBaelle = Integer.parseInt(ein.readLine());   // jetzt LOKAL
+    this.baelle.removeAllSportartikel();                   // Liste vorher leeren!
+    for (int i = 0; i < anzahlBaelle; i++) {
+        String[] zeile = ein.readLine().split(";");
+        this.baelle.addSportartikel(new Ball(
+            Integer.parseInt(zeile[0]), zeile[1], zeile[2], zeile[3], zeile[4],
+            Double.parseDouble(zeile[5])));
+    }
+    ein.close();
+    notifyObservers();    // Observer informieren
+}
+
+// Datei schreiben (write(int) schreibt ein ZEICHENCODE, darum + "")
+public void schreibeArtikel(ArrayList<Artikel> artikel) throws IOException {
+    BufferedWriter aus = new BufferedWriter(new FileWriter("Artikel.txt"));
+    aus.write(artikel.size() + "");
+    aus.newLine();
+    for (Artikel art : artikel) {
+        aus.write(art.getArtikelnummer() + "");
+        aus.newLine();
+        aus.write(art.getArtikelname());
+        aus.newLine();
+        aus.write(art.getBasispreis() + "");
+        aus.newLine();
+    }
+    aus.close();
+}
+
+// Suche in SportartikelListe
+public Ball gibBall(String einkaufsdatum) {
+    Ball ball = null;
+    int i = 0;
+    while (ball == null && i < this.baelle.getAnzahlSportartikel()) {
+        if (Integer.parseInt(einkaufsdatum) == this.baelle.getSportartikel(i).getEinkaufsdatum()) {
+            ball = this.baelle.getSportartikel(i);
+        }
+        i++;
+    }
+    return ball;
+}
+
+// View.update() ohne for-each
+public void update() {
+    String text = "";
+    for (int i = 0; i < baelleModel.getBaelle().getAnzahlSportartikel(); i++) {
+        text = text + baelleModel.getBaelle().getSportartikel(i).gibZurueck('|') + "\n";
+    }
+    txtAnzeigeBaelle.setText(text);
+}
+7. JUnit-Grundgerüst
+package <<business.baelle>>;      // GLEICHES Package wie die getestete Klasse, Ordner test/
+
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+class <<Ball>>Test {
+    private <<Ball>> <<ball>>;
+
+    @BeforeEach                      // vor JEDEM Test: frisches Objekt
+    void setUp() throws Exception {
+        this.<<ball>> = new <<Ball>>(20140601, "Leder", null, "in Gebrauch", "Spiel", -59.99); // ANPASSEN
+    }
+
+    @AfterEach                       // nach JEDEM Test
+    void tearDown() throws Exception {
+        this.<<ball>> = null;
+    }
+
+    @Test                            // das ist ein Test
+    void test() {
+        // ... assert-Aufrufe
+    }
+}
+// @BeforeAll / @AfterAll: einmal pro Klasse, Methode muss static sein
+Eclipse: Source-Folder test anlegen, gleiche Packages wie in src, New, JUnit Test Case, Jupiter. Starten mit Run As, JUnit Test. Fragt Eclipse nach der Library, bestätige “Add JUnit library to the build path”.
+8. Assertions
+assertTrue(<<bedingung>>);
+assertTrue(<<bedingung>>, "Meldung");
+assertFalse(<<bedingung>>, "Meldung");
+assertNull(<<objekt>>);
+assertNotNull(<<objekt>>, "Meldung");
+assertEquals(<<erwartet>>, <<tatsaechlich>>);            // ERST erwartet, dann tatsächlich!
+assertEquals(<<erwartet>>, <<tatsaechlich>>, "Meldung");
+assertEquals(52.425, <<ergebnis>>, 0.001);               // double/float: IMMER mit delta
+assertArrayEquals(<<erwartetArray>>, <<istArray>>);
+fail("Text");                                            // erzwingt Failure
+Die vier assertTrue-Varianten (Java 8)
+// 1) (boolean, String)
+assertTrue(ball.ueberpruefeSportart() == false, "Das Ergebnis muss false ergeben");
+
+// 2) (boolean, Supplier<String>)    Meldung wird nur bei Fehlschlag gebaut
+assertTrue(ball.ueberpruefeSportart() == true, () -> "Das Ergebnis muss true ergeben.");
+
+// 3) (BooleanSupplier, String)      Bedingung ist ein Lambda
+assertTrue(() -> trikot.getTrikotnummer() == 1, "Die Trikotnummer wurde nicht richtig gesetzt.");
+
+// 4) (BooleanSupplier, Supplier<String>)
+assertTrue(() -> trikot.getGroesse() == 42, () -> "Die Größe wurde nicht richtig gesetzt.");
+Erkennen: Steht vor dem Komma ein () ->, ist es ein BooleanSupplier. Steht nach dem Komma ein () ->, ist die Meldung ein Supplier.
+9. Exceptions testen
+// Variante 1: assertThrows (Lambda ohne Parameter), plus Meldung prüfen
+Throwable exc = assertThrows(IllegalArgumentException.class,
+        () -> { new Trikot(-1, 40, 29.99, 20220919); });                     // ANPASSEN
+assertEquals("Die Trikotnummer darf nicht 0 oder negativ sein.", exc.getMessage());
+
+// Variante 2: try / fail / catch
+try {
+    this.artikel.berechnePreisJeArtikel(0);
+    fail("Exception: 'Anzahl darf nicht 0 sein' fehlt.");   // wird erreicht, wenn KEINE Exception kam
+} catch (Exception exc) {
+    // leerer catch-Block ist OK
+}
+Konstruktor mit Prüfung und die Zustände für Aufgabe 6.1:
+public Trikot(int trikotnummer, int groesse, double preis, int einkaufsdatum) {
+    super();
+    if (trikotnummer <= 0) {
+        // Zustand 0: Block fehlt           -> assertThrows rot (Failure)
+        // Zustand a): falsche Meldung      -> assertThrows grün, assertEquals rot
+        // Zustand b): richtige Meldung     -> alles grün
+        throw new IllegalArgumentException("Die Trikotnummer darf nicht 0 oder negativ sein.");
+    }
+    this.trikotnummer = trikotnummer;
+    this.groesse = groesse;
+    this.preis = preis;
+    this.einkaufsdatum = einkaufsdatum;
+}
+// Nach den Tests die Ergänzungen auskommentieren
+Error oder Failure? Error = Test kann nicht laufen (z. B. NullPointerException, Objekt nicht angelegt). Failure = Test läuft, aber eine Prüfung schlägt fehl (Fehler im Test oder im Code).
+10. Preisberechnung mit linearer Interpolation (Übung 6.3)
+Punkte (0, 100 %), (500, 75 %), (1000, 60 %), dazwischen linear, ab 1000 konstant 60 %. Richtige Version (die Fehler waren: Exception-Abschnitt fehlte, 2 * in der Steigung, ganzzahlige Division ohne * 1.0):
+public double berechnePreisJeArtikel(int anzahlKaufArtikel) throws IllegalArgumentException {
+    double ergebnisProz;
+    int[] anzArtikel = new int[]{0, 500, 1000};
+    int[] preisJeStueckProz = new int[]{100, 75, 60};
+
+    if (anzahlKaufArtikel <= 0) {
+        throw new IllegalArgumentException("Anzahl muss groesser als 0 sein.");
+    } else if (anzahlKaufArtikel >= 1000) {
+        ergebnisProz = 60;
+    } else {
+        int pos = 1;
+        while (anzArtikel[pos] < anzahlKaufArtikel) {
+            pos++;                                   // Intervall finden
+        }
+        // Steigung * Abstand zum linken Punkt + Wert am linken Punkt
+        ergebnisProz = ((preisJeStueckProz[pos] - preisJeStueckProz[pos - 1]) * 1.0
+                        / (anzArtikel[pos] - anzArtikel[pos - 1]))
+                       * (anzahlKaufArtikel - anzArtikel[pos - 1])
+                       + preisJeStueckProz[pos - 1];
+    }
+    return (ergebnisProz / 100) * this.basispreis;
+}
+Erwartungswerte selbst berechnen: Prozent = Steigung mal Abstand plus Startwert. Bis 500 sinkt der Preis um 0,05 % je Stück, von 500 bis 1000 um 0,03 % je Stück.
+Basispreis 69,9 (Artikel aus der Lösung):
+Stück
+Prozent
+Preis
+0 oder kleiner
+
+Exception
+1
+99,95
+69,86505
+250
+87,5
+61,1625
+500
+75
+52,425
+501
+74,97
+52,40403
+600
+72
+50,328
+999
+60,03
+41,96097
+1000
+60
+41,94
+1001 und mehr
+60
+41,94
+class ArtikelTest {
+    private Artikel artikel;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        this.artikel = new Artikel(110, "Parkett Eiche geräuchert", 69.9);   // ANPASSEN
+    }
+
+    @AfterEach
+    void tearDown() throws Exception { this.artikel = null; }
+
+    @Test
+    void test() {
+        double erg;
+        try { this.artikel.berechnePreisJeArtikel(-1); fail("Exception bei -1 fehlt"); }
+        catch (Exception exc) { }
+        try { this.artikel.berechnePreisJeArtikel(0);  fail("Exception bei 0 fehlt"); }
+        catch (Exception exc) { }
+
+        erg = this.artikel.berechnePreisJeArtikel(500);
+        assertEquals(52.425, erg, 0.001);
+        erg = this.artikel.berechnePreisJeArtikel(1000);
+        assertEquals(41.94, erg, 0.001);
+        erg = this.artikel.berechnePreisJeArtikel(600);     // zwischen zwei Stützpunkten
+        assertEquals(50.328, erg, 0.001);
+        erg = this.artikel.berechnePreisJeArtikel(1001);    // über 1000
+        assertEquals(41.94, erg, 0.001);
+    }
+}
+Tipp: Besser pro Wert ein eigener @Test, dann siehst du sofort, welcher Wert falsch ist. Testfälle für ein Intervall: ungültig (0, -1), auf den Stützpunkten, knapp daneben (Grenzwerte 499, 501, 999, 1001), dazwischen, darüber.
+11. Testverfahren (Vorlesung Teil 2)
+Äquivalenzklassen: Eingaben in Klassen teilen, aus jeder EINEN Vertreter testen
+Grenzwerte [a, b]: innere Werte a, b; äußere Werte a-1, b+1   (z. B. [50,200] -> 49, 50, 200, 201)
+Use Case Test: Systemebene, aus UML-Anwendungsfällen; 1) Wertintervalle, 2) Testfälle auswählen
+Entscheidungstabelle: n Bedingungen -> 2^n Regeln, pro Regel ein Testfall, Regeln verschmelzen wenn egal
+Zustandsbasierter Test: im WiSe 2026/27 NICHT dran
+Performancetest: Antwortzeit/Mengen; Lasttest = Performancetest mit Mengen; Tool VisualVM
+String s = "";
+for (int i = 0; i < n; i++) s += "*";                  // langsam: neuer String je Durchlauf
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < n; i++) sb.append("*");            // schneller
+String ergebnis = sb.toString();
+12. Antworten auf die typischen Fragen
+• Warum SportartikelListe<String> nicht kompilierbar? String und Integer sind nicht von Sportartikel abgeleitet (Schranke T extends Sportartikel).
+• Warum zwei identische Ausgaben (4 Zeilen)? Dieselben Ball-Objekte in beiden Listen, dynamische Bindung ruft Ball.gibZurueck auf.
+• Warum kein for-each bei SportartikelListe? Sie ist keine Instanz von Iterable.
+• Ist SportartikelListe hilfreich? Nein, nur ein Übungsbeispiel für Generics mit extends.
+• Warum Lambda statt anonymer Klasse? Kürzer, gleiche Wirkung bei funktionalen Interfaces (eine abstrakte Methode).
+• Warum Supplier in JUnit? Verzögerte Auswertung: Bedingung oder Meldung werden nur bei Bedarf berechnet.
+• Warum delta? double-Werte sind nicht exakt vergleichbar.
+• Was testet man mit JUnit? Model- und Entity-Klassen, nicht die View (deshalb MVC).
